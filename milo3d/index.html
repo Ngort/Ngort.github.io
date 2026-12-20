@@ -2082,38 +2082,68 @@ function crouchFit(b){
  return out;
 }
 
-// A short lift and a much quicker strike from a fixed support triangle.
-// Lock the listening pose before the hock moves and hold it after contact.
+// The stare fixes first. Push weight over the forefeet and draw up the
+// belly before freeing the near hock. Hold this load through the pause.
 const THUMP_CONTACT=1.05,THUMP_LIFT=THUMP_CONTACT-.19;
 function thumpPose(b,p){
- const t=p.thumpPhase,w=p.vigilance;
+ const t=p.thumpPhase,u=t-THUMP_CONTACT,low=p.crouch||0;
+ const brace=p.thump*interval(t,.205,.716,4.116,4.899);
+ const focus=p.thump*interval(t,.063,.56,4.035,4.83);
+ const chestShift=mul([.013,.096+.082*low,.102+.078*low],brace);
+ const headShift=mul([-.021,.064+.044*low,.112+.074*low],focus);
+ // Tip the muzzle up at the poll. Carry the whole face through one rigid
+ // transform so the mouth, eye margins and still nostrils stay registered.
+ const head=pt(b.head);
+ const lock=mat(tr(...add(head,headShift)),ry((.138-.087*low)*focus),
+   rx(-(.233+.028*low)*focus),rz((-.081+.103*low)*focus),tr(...mul(head,-1)));
+ for(const k in b)if(/^(head|tongue|jaw|gape|snout|eye|nose|whisker|ear|tip)/.test(k))b[k]=mat(lock,b[k]);
+ const root=add(pt(b.ruff,[0,-.46,0]),chestShift);
+ const crown=pt(lock,pt(b.ruff,[0,.54,0]));
+ b.ruff=mat(span(root,crown,len(b.ruff)*(1+.024*brace),len(b.ruff.slice(8))*(1+.044*brace)),tr(0,.46,0));
+ b.chest=mat(tr(...chestShift),b.chest);
+
+ // One short rise, a small compression just after contact, then settle.
+ // The hip follows the foot with a short delay. The shoulder line stays set.
+ const lift=p.thump*smooth(THUMP_LIFT,THUMP_CONTACT-.06,t)*(1-sq(clamp((u+.06)/.06)));
+ const recoil=p.thump*(interval(u,-.174,-.035,-.029,.052)-.225*interval(u,.003,.054,.062,.176));
+ const hipShift=[.019*brace,(.038-.04*low)*brace+.028*recoil,-.042*brace-.009*recoil];
+ b.pelvis=mat(tr(...hipShift),b.pelvis);
+ const tail=pt(b.tail);
+ b.tail=mat(tr(...add(tail,hipShift)),rx(.102*brace+.052*recoil),tr(...mul(tail,-1)),b.tail);
+
  for(const s of [-1,1]){
-  // One cup points forward, the opposite cup listens off to the side.
-  // Lift both before the strike, with a small lead on the near ear.
+  // Shoulder moves over the wrist. Keep the fitted upper arm's axial
+  // rotation as the elbow comes in and the foreleg straightens.
+  const arm=b['arm'+s],axis=span(O,norm(arm.slice(4)));
+  const roll=atan2(-dot(arm,axis.slice(8)),dot(arm,axis));
+  const elbow=add(pt(arm),mul([-.033*s,.029,.072+.107*low],brace));
+  b['arm'+s]=mat(span(elbow,add(pt(arm,Y),chestShift)),ry(roll),scale(len(arm),1,len(arm.slice(8))));
+
+  // The tail and thighs follow the hip, but the supporting foot never
+  // leaves the mat. Keep the knee and ankle connected on both sides.
+  const stamp=s<0?lift:0;
+  const thigh=b['thigh'+s],pivot=pt(thigh,[0,.31,-.115]);
+  const seat=add(pivot,[hipShift[0],.57*hipShift[1]+.012*recoil,hipShift[2]]);
+  const swing=mat(tr(...seat),rx(-.061*brace-.135*stamp),tr(...mul(pivot,-1)));
+  const hind=b['hind'+s],shift=mul([-.127+.065*low,.144,.098],stamp);
+  b['thigh'+s]=mat(swing,thigh);
+  b['shin'+s]=span(add(pt(hind),shift),pt(mat(swing,b['shin'+s]),Y));
+  if(stamp)b['hind'+s]=mat(tr(...shift),hind,ry(-.123*stamp),rx(-.079*stamp));
+
+  // One tall ear tracks the sound, the other opens toward the flank.
+  // Counter the pitch of the raised chin to keep the far ear vertical.
   const lead=s<0?.074:0;
-  const amount=p.thump*interval(t,.125-lead,.682-lead,4.02+lead,4.81+lead);
-  const ear=mat(b.head,tr(s*.118,.269,-.16),rx(s<0?-.09:-.292),
-    rz(-s*(s<0?.211:.29)),ry(s*(s<0?.57:1.21)));
+  const amount=p.thump*interval(t,.125-lead,.64-lead,4.02+lead,4.81+lead);
+  const ear=mat(b.head,tr(s*.118,.269,-.16),rx(s<0?-.145:.155),
+    rz(-s*(s<0?.265+.114*low:.192)),ry(s*(s<0?1.011+.32*low:1.193)));
   const tip=mat(ear,tr(0,.49,0),rx(-.029),tr(0,-.49,0));
   b['ear'+s]=jointBlend(b['ear'+s],ear,amount);
   b['tip'+s]=jointBlend(b['tip'+s],tip,amount);
-  // Open the palpebral fissure without changing the width of the eye.
-  // The lid joints are placed from this frame, keeping the corners sealed.
-  b['eye'+s]=mat(b['eye'+s],scale(1,1+.078*w,1));
+  b['eye'+s]=mat(b['eye'+s],scale(1,1+.105*focus,1));
+  // Hold the whiskers forward from the muzzle pads without nose twitches.
+  b['whisker'+s]=mat(b['whisker'+s],tr(.21*s,-.12,.421),
+    ry(-.146*s*focus),rz(.047*s*focus),tr(-.21*s,.12,-.421));
  }
- const u=t-THUMP_CONTACT,fall=clamp((u+.06)/.06);
- const lift=p.thump*smooth(THUMP_LIFT,THUMP_CONTACT-.06,t)*(1-fall*fall);
- if(lift<=0)return;
- // Swing just the near thigh about the hip. Reconnect the shin to
- // the folded knee and the lifting heel, keeping the far foot planted.
- const thigh=b['thigh-1'],pivot=pt(thigh,[0,.31,-.115]);
- const swing=mat(tr(...pivot),rx(-.135*lift),tr(...mul(pivot,-1)));
- const hind=b['hind-1'],low=p.crouch||0;
- // The tucked foot at rest clears the brisket on a slightly wider arc.
- const shift=mul([-.127+.065*low,.144,.098],lift);
- b['thigh-1']=mat(swing,thigh);
- b['shin-1']=span(add(pt(hind),shift),pt(mat(swing,b['shin-1']),Y));
- b['hind-1']=mat(tr(...shift),hind,ry(-.123*lift),rx(-.079*lift));
 }
 
 function fittedPose(p,b){
