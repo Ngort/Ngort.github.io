@@ -3083,15 +3083,19 @@ function cleanBackFit(b,p){
  const reach=smooth(.19,1,turn);
  const rock=reach*(.64*scan-.24*pause+.12*sin(beat+.85)+.12*sin(4*t));
  const hip=[-.037+.088*rock,.644-.039*rock,-.542];
- const seat=mat(tr(...hip),ry(-.42-.159*rock),rz(-.49-.107*rock),rx(.145+.082*rock));
+ const seat=mat(tr(...hip),ry(-.146-.081*rock),rz(-.49-.107*rock),rx(-.237-.082*rock));
  out.pelvis=jointBlend(out.pelvis,mat(seat,scale(1.027,1.046,1.042),tr(0,-.796,.625)),lean);
  out.tail=jointBlend(out.tail,mat(seat,tr(.105,-.191,-.816),rx(.655)),lean);
  const chest=[.048+.016*brace+.205*reach+.051*rock,
   1.254+.149*brace+.115*reach-.13*rock-.048*stroke*reach,
   .206+.056*brace-.123*reach-.114*rock];
- const ribs=mat(tr(...chest),ry(.121+.338*brace+.898*turn+.16*rock),
+ const scapula=mat(tr(...chest),ry(.121+.338*brace+.898*turn+.16*rock),
   rx(-.229-.424*brace+.387*reach),rz(-.915*lean-.128*rock));
- out.chest=mat(ribs,scale(1.151-.149*brace,1.287-.161*brace,1.036-.284*turn),tr(0,-.953,-.444));
+ // Let the scapula slide around the ribs. Carrying the entire skin
+ // through the shoulder turn pinches the lumbar rings in half.
+ const ribs=mat(tr(...chest),ry(.121+.149*brace+.113*turn+.106*rock),
+  rx(-.229-.538*brace+.162*reach),rz(-.488*lean-.091*rock));
+ out.chest=mat(ribs,scale(1.151-.086*brace,1.287-.115*brace,1.036-.061*turn),tr(0,-.953,-.444));
  for(const s of [-1,1]){
   const near=s>0,k='arm'+s;
   const heel=pt(out['hind'+s]);
@@ -3100,7 +3104,7 @@ function cleanBackFit(b,p){
    scale(1.061,1.116,near?.753:.853));
   out['thigh'+s]=jointBlend(out['thigh'+s],folded,lean);
   out['shin'+s]=span(heel,pt(out['thigh'+s],[0,-.201,.231]));
-  const shoulder=pt(ribs,[s*.356,.024,-.096]);
+  const shoulder=pt(scapula,[s*.356,.024,-.096]);
   const elbow=near?[.531+.07*rock,.703-.102*reach,.35+.086*reach]:[-.278+.08*reach,.716,.504];
   out[k]=jointBlend(out[k],span(elbow,shoulder),brace);
  }
@@ -3337,13 +3341,13 @@ function groomFit(b,p){
  // Both eyes narrow as the nose dips. The lids meet just before
  // contact and stay together until the toes are past the cheek.
  out.close=clamp(.987*cover+.19*hook+.073*pull+.084*lick+.041*tug+.072*tilt);
- out.pelvis=mat(tr(...hip),rx(-.223),scale(1.017,1.175,1.012),tr(0,-.796,.625));
- out.chest=mat(tr(...chest),rz(.086*turn),rx(-.62+.19*nod),scale(1.062,1.217,1.055),tr(0,-.953,-.444));
+ out.pelvis=mat(tr(...hip),rx(-.321),scale(1.089,1.179,1.091),tr(0,-.796,.625));
+ out.chest=mat(tr(...chest),rz(.086*turn),rx(-.513+.11*nod),scale(1.091,1.325,1.105),tr(0,-.953,-.444));
  out.ruff=mat(span(add(chest,[0,-.21,.014]),pt(H,[0,.097,-.162])),tr(0,.46,0),scale(1,1.13,1));
  out.tail=mat(tr(0,.301,-1.228),rx(.55));
  for(const s of [-1,1]){
-  const thigh=[s*.431,.642,-.465],heel=[s*.37,.082,-.352];
-  out['thigh'+s]=mat(tr(...thigh),rx(-.234),scale(.986,1,1.04));
+  const thigh=[s*.373,.628,-.414],heel=[s*.37,.082,-.352];
+  out['thigh'+s]=mat(tr(...thigh),rx(-.286),scale(.927,.967,.979));
   out['hind'+s]=mat(tr(...heel),ry(.103*s));
   out['shin'+s]=span(heel,add(thigh,[0,-.238,.322]));
   const phase=s<0?left:right;
@@ -3487,12 +3491,12 @@ function flopFit(b,p){
  const lead=smooth(.61,.92,t),roll=smooth(.682,1.031,t),hips=smooth(.788,1.149,t);
  const over=bell((t-1.126)/.172),curl=smooth(1.096,1.728,t);
  const breath=.009*sin(p.time*3.58),rise=bell((t-.81)/.144);
- const P=mat(tr(.104*hips,.744+.113*rise-.082*hips,-.545-.17*hips+.121*curl),ry(.34*curl),rz(-1.392*hips-.519*over));
- const C=mat(tr(.081*roll-.076*curl,.633-.113*roll+breath,.398+.123*rise+.128*curl),ry(-.32*curl),rz(-1.423*roll-.534*over));
+ const P=mat(tr(.104*hips-.119*curl,.744+.113*rise-.082*hips,-.545-.17*hips+.075*curl),ry(-.154*curl),rz(-1.392*hips-.519*over-.191*curl));
+ const C=mat(tr(.081*roll-.317*curl,.633-.113*roll+breath,.398+.123*rise+.204*curl),ry(-.395*curl),rz(-1.423*roll-.534*over-.232*curl));
  // After the hip lands, let the occiput sink back into the ruff
  // and draw the chin in beside the tucked forefeet.
- const H=mat(tr(-.474*curl,.645-.191*lead+.045*over-.034*curl,1.147+.115*rise-.204*curl),
-  ry(-2.29*curl),rx(.419*(1-lead)-.084*over+.07*curl),rz(-.16-1.266*lead-.447*over-.036*curl));
+ const H=mat(tr(-.799*curl,.645-.191*lead+.045*over-.034*curl,1.147+.115*rise-.069*curl),
+  ry(-2.506*curl),rx(.419*(1-lead)-.084*over+.07*curl),rz(-.16-1.266*lead-.447*over-.036*curl));
  const out=carryFace(b,H);
  out.close=.28+.54*over+.525*curl;
  // Rock the mandible a few degrees toward the throat. The muzzle
@@ -3502,13 +3506,15 @@ function flopFit(b,p){
  out.tongue=out.jaw;
  out.snout=mat(H,tr(.46*slide,-.005*chew,-.005*chew));
  out.pelvis=mat(P,rx(.101),scale(1,.966,1.026),tr(0,-.796,.625));
- out.chest=mat(C,rx(.083),scale(1.037,.976,1.08),tr(0,-.953,-.444));
+ out.chest=mat(C,rx(.083),scale(1.037,.976+.123*curl,1.08),tr(0,-.953,-.444));
  // The collar rolls between skull and chest. A fixed world X would
  // turn the golden nape onto the exposed cheek in IMG_5854.
  const base=pt(C,[0,-.17,.024]),axis=sub(pt(H,[0,.069,-.129]),base);
- const front=norm(cross(lerp(C,H,.5),axis));
- out.ruff=mat(tr(.102*curl,-.042*curl,-.188*curl),basis(norm(cross(axis,front)),axis,front,base),tr(0,.461-.27*curl,0),scale(.97-.116*curl,1.151-.442*curl,1-.433*curl));
- out.tail=mat(P,tr(0,-.272,-.796),rx(.35));
+ const lateral=norm(lerp(norm(C),norm(H),.5));
+ const front=norm(cross(lateral,axis));
+ const spine=norm(cross(front,lateral));
+ out.ruff=mat(tr(-.023*curl,-.042*curl,.116*curl),basis(lateral,mul(spine,len(axis)),front,base),tr(0,.461-.27*curl,0),scale(.97+.142*curl,1.151-.297*curl,1-.208*curl));
+ out.tail=mat(P,tr(0,-.272+.118*curl,-.796-.132*curl),rx(.35-.659*curl),rz(1.008*curl));
  for(const s of [-1,1]){
   const lower=s===1;
   // The whiskers on the resting cheek fan forward against the mat.
@@ -3525,35 +3531,41 @@ function flopFit(b,p){
   const pitch=mix(-1.11-.24*lead,lower?-.493:-.498,curl);
   const swivel=s*mix(.81,lower?1.47:1.628,curl);
   const pivot=pt(H,[.143*s,.277,-.115]);
-  const seat=lerp(pivot,[lower?-.652:-.615,lower?.281:.51,lower?1.34:1.36],curl);
+  const seat=lerp(pivot,[lower?-.895:-.858,lower?.271:.50,lower?1.402:1.422],curl);
   // Keep the blades clear during the roll before nesting the rims.
   const land=smooth(.77,1,curl);
   seat[0]+=curl*(1-land)*(.158+.021*s);
   seat[2]-=curl*(1-land)*(.129-.013*s);
-  const ear=mat(tr(...seat),ry(1.305*curl),tr(...mul(pt(H),-1)),H,rx(pitch),rz(sweep),ry(swivel));
+  const ear=mat(tr(...seat),ry(1.483*curl),tr(...mul(pt(H),-1)),H,rx(pitch),rz(sweep),ry(swivel));
   out['ear'+s]=ear;
-  out['tip'+s]=mat(ear,tr(0,.48,0),rx(-.206*over-(lower?.235:.034)*curl),tr(0,-.48,0));
-  const thigh=mat(P,tr(.354*s,-.114,.016),rx(-.16+.596*hips-.44*curl),scale(.934,.967,1));
+  out['tip'+s]=mat(ear,tr(0,.48,0),rx(-.206*over-(lower?.235:.034)*curl),rz(s*.135*curl),tr(0,-.48,0));
+  const thigh=mat(P,tr(.354*s*(1-.305*curl),-.114+.101*curl,.016-.147*curl),rx(-.16+.596*hips-.759*curl),scale(.934-.201*curl,.967+.047*curl,1-.139*curl));
   out['thigh'+s]=thigh;
   // Keep the hocks on the ventral side of the rolling pelvis. A
   // straight world-space lerp sends the lower foot through the abdomen.
   const tuck=sin(PI*hips),fold=sin(PI*roll);
   const heel=pt(P,[.364*s,-.801-.14*tuck,-.032-.439*hips+.271*curl+.086*s*hips]);
-  heel[1]=mix(max(.098,heel[1]),(lower?.134:.398)+.313*over,smooth(.61,1,hips));
+  heel[1]=mix(max(.098,heel[1]),(lower?.134:.34)+.313*over,smooth(.61,1,hips));
   heel[0]-=.115*hips+.083*s*curl;
   // Swing clear of the brisket on the way around. Once the lower
   // heel meets the ground it cannot continue down along the arc.
   heel[0]-=.108*tuck;
-  const foot=mat(tr(...heel),ry(mix(.09*s,-2.176+(.721+.028*s)*curl,hips)),rx(.088*over),rz(-1.287*hips));
+  // Straighten the hocks behind the flank as the pelvis settles.
+  heel[0]=mix(heel[0],lower?-.682:-.651,curl);
+  heel[2]=mix(heel[2],lower?-.995:-1.216,curl);
+  const foot=mat(tr(...heel),ry(mix(.09*s,-2.176+(.494+.041*s)*curl,hips)),rx(.088*over),rz(-1.287*hips));
   foot[13]=max(foot[13],.088+.037*hips+.525*max(0,-foot[9]));
   out['hind'+s]=foot;
-  out['shin'+s]=span(pt(foot),pt(thigh,[0,-.32,.086-.285*hips]));
+  out['shin'+s]=span(pt(foot),pt(thigh,[0,-.32-.147*curl,.086-.285*hips-.047*curl]));
   const wrist=pt(C,[.238*s,-.656-.115*fold,.277+.123*roll+.05*s*roll-(.279-.087*s)*curl]);
   wrist[1]=mix(max(.086,wrist[1]),(lower?.119:.382-.056*curl)+.144*over,smooth(.62,1,roll));
   wrist[0]-=.094*roll+.079*fold-.046*s*curl;
-  const elbow=pt(C,[s*.269,-.366,.021]);
+  // The relaxed wrists fold back under the chin, toes toward the hips.
+  wrist[0]=mix(wrist[0],lower?-.906:-1.052,curl);
+  wrist[2]=mix(wrist[2],lower?.392:.235,curl);
+  const elbow=lerp(pt(C,[s*.269,-.366,.021]),[-.725,lower?.19:.418,.503],curl);
   elbow[1]=max(.167,elbow[1]);
-  foreleg(out,s,pt(C,[s*.276,-.021,.029]),elbow,mat(tr(...wrist),ry(-1.108*roll-(.289-.187*s)*curl),rx(.127*roll)));
+  foreleg(out,s,pt(C,[s*.276,-.021,.029]),elbow,mat(tr(...wrist),ry(-1.108*roll-(1.777-.079*s)*curl),rx(.127*roll)));
  }
  // IMG_5854 shows Milo resting on his other cheek. Reflect the
  // complete roll, exchanging paired joints to preserve handedness.
@@ -4200,7 +4212,7 @@ function behavior(autoplay=true,initialPose='rest') {
   const roll=min(1.73,start.flopPhase??2);
   if(mode==='lie'&&start.flop)p.flopPhase=roll;
   else if(mode==='flop'&&start.lie)p.flopPhase=max(elapsed,start.flop?mix(roll,1.73,blend):1.73);
-  else p.flopPhase=mode==='flop'?elapsed:mix(roll,.594,smooth(0,.529,elapsed));
+  else p.flopPhase=mode==='flop'?elapsed:mix(roll,.594,smooth(0,.746,elapsed));
   p.washPhase=mode==='groom'?elapsed:(start.washPhase||0)+min(.16,elapsed);
   p.thumpPhase=mode==='thump'?elapsed:(start.thumpPhase||0)+elapsed;
   // If a pet or another action interrupts the gathering motion,
@@ -4285,8 +4297,9 @@ function framing(p,aspect,az,el,zoom,compact=0,offset=.072){
  // stays visible beyond the cheek. Retain the initial low view of the roll.
  const folded=earFold(p);
  az+=1.343*folded;
- el=clamp(el+.547*folded,.018,1.557);
- width+=.22*abs(sin(az))*flop;
+ el=clamp(el+.705*folded,.018,1.557);
+ width+=.22*abs(sin(az))*flop-1.01*folded;
+ height+=.807*folded; focus-=.294*folded;
  // Keep the entire track in view, centered on its midpoint. On
  // portrait screens turn the long side up the screen. Rotate relative
  // to the manual orbit, with a softer angle for wide screens.
@@ -4317,7 +4330,7 @@ function framing(p,aspect,az,el,zoom,compact=0,offset=.072){
  const sideView=max(abs(sin(az)),smooth(.34,1.18,el),smooth(.17,-.52,cos(az)))*superman;
  width+=2.48*sideView;
  let span=max(height*(1+compact),width/aspect)/mix(magnification,1,widen);
- return {span,az,el,offset,center:[6*lap+.06*stand+follow*(target.followX??target.x??0),focus,follow*(target.followZ??target.z??0)+.052+.053*loaf+.615*(superman-sideView)+.218*stand-.052*stretch+.288*yawn]};
+ return {span,az,el,offset,center:[6*lap+.315*folded+.06*stand+follow*(target.followX??target.x??0),focus,follow*(target.followZ??target.z??0)+.052+.053*loaf+.615*(superman-sideView)+.218*stand-.052*stretch+.288*yawn]};
 }
 
 const byId=id=>document.getElementById(id);
