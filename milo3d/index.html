@@ -2170,7 +2170,7 @@ function setEar(b,s,fold=0){
  const shift=mul(sub(leaf.slice(4,7),blade.slice(4,7)),.49);
  // Curl the rims toward one another along the length of the exposed
  // ear. The lower blade flattens under it as Milo rests on his side.
- const width=mix(1,s<0?.837:.91,fold),depth=mix(1,s<0?.706:1.245,fold);
+ const width=mix(1,s<0?.837:.91,fold),depth=mix(1,s<0?.632:1.245,fold);
  let length=1;
  for(let i=0;i<3;i++){
   const shaft=mat(leaf,scale(width,length,cup*depth));
@@ -3053,39 +3053,44 @@ function cleanBackFit(b,p){
  const t=p.backPhase??p.phase??0;
  // IMG_2222, 15.0–16.6 s. Both wrists stay down. The pelvis rolls
  // across the folded hock while the shoulder girdle turns over the feet.
- const brace=interval(t,.08,.91,7.33,7.96);
- const turn=interval(t,.41,1.43,7.12,7.96);
+ const brace=interval(t,.26,.94,7.42,7.94);
+ const turn=interval(t,.55,1.56,7.17,7.78);
  const scan=interval(t,2.47,3.76,5.33,6.73);
  const pause=bell((t-2.63)/.215)+bell((t-5.22)/.263);
  const beat=TAU*(2.48*t+.108*sin(3.61*t)+.052*sin(6.12*t));
  const stroke=(1-pause)*(.5+.5*cos(beat));
- const load=brace*(.95-.08*pause+.052*stroke);
  const out=seatedFit(b);
- const lean=interval(t,.24,1.27,7.19,7.79);
- const hip=[-.082,.647,-.542];
- const seat=mat(tr(...hip),ry(-.24),rz(-.47-.071*scan),rx(.112));
+ // Load the far haunch before tipping the rib cage across the near knee.
+ // The two halves of the spine counter-rotate over the four planted feet.
+ const lean=interval(t,.33,1.37,7.31,7.89);
+ const reach=smooth(.19,1,turn);
+ const rock=reach*(.64*scan-.24*pause+.12*sin(beat+.85)+.12*sin(4*t));
+ const hip=[-.037+.088*rock,.644-.039*rock,-.542];
+ const seat=mat(tr(...hip),ry(-.42-.159*rock),rz(-.49-.107*rock),rx(.145+.082*rock));
  out.pelvis=jointBlend(out.pelvis,mat(seat,scale(1.027,1.046,1.042),tr(0,-.796,.625)),lean);
- out.tail=jointBlend(out.tail,mat(seat,tr(.239,-.191,-.796),rx(.655)),lean);
- const chest=lerp([.048,1.254,.206],[.015,1.412+.046*load,.322],brace);
- out.chest=mat(tr(...chest),ry(.121+.87*load),rx(-.229-.536*load),rz(-.529*lean),
-  scale(1.151-.18*brace,1.287-.141*brace,1.036),tr(0,-.953,-.444));
+ out.tail=jointBlend(out.tail,mat(seat,tr(.105,-.191,-.816),rx(.655)),lean);
+ const chest=[.048+.016*brace+.205*reach+.051*rock,
+  1.254+.149*brace+.115*reach-.13*rock-.048*stroke*reach,
+  .206+.056*brace-.123*reach-.114*rock];
+ const ribs=mat(tr(...chest),ry(.121+.338*brace+.898*turn+.16*rock),
+  rx(-.229-.424*brace+.387*reach),rz(-.915*lean-.128*rock));
+ out.chest=mat(ribs,scale(1.151-.149*brace,1.287-.161*brace,1.036-.284*turn),tr(0,-.953,-.444));
  for(const s of [-1,1]){
   const near=s>0,k='arm'+s;
   const heel=pt(out['hind'+s]);
-  const thigh=near?[.444,.478,-.491]:[-.491,.617,-.57];
+  const thigh=near?[.505+.018*rock,.531+.036*rock,-.452+.055*rock]:[-.491-.101*rock,.617-.092*rock,-.57];
   const folded=mat(tr(...thigh),ry(near?.124:-.189),rx(near?-1.245:-.648),
    scale(1.061,1.116,near?.753:.853));
   out['thigh'+s]=jointBlend(out['thigh'+s],folded,lean);
-  const knee=pt(out['thigh'+s],[0,-.201,.231]);
-  out['shin'+s]=span(heel,knee);
-  const shoulder=near?[.259,1.447,.198]:[-.163,1.573,.661];
-  const elbow=near?[.477,.704,.318]:[-.32,.744,.518];
+  out['shin'+s]=span(heel,pt(out['thigh'+s],[0,-.201,.231]));
+  const shoulder=pt(ribs,[s*.356,.024,-.096]);
+  const elbow=near?[.531+.07*rock,.703-.102*reach,.35+.086*reach]:[-.278+.08*reach,.716,.504];
   out[k]=jointBlend(out[k],span(elbow,shoulder),brace);
  }
- const settle=smooth(.46,1,turn),arc=turn*PI*.5;
- const pos=[(1.128-.071*settle-.049*scan)*sin(arc),
-  1.964+.233*brace-.875*settle+(.124*pause-.081*stroke+.055*scan)*settle,
-  .615+.094*brace+.19*brace*(1-turn)-1.222*(1-cos(arc))-(.168*scan+.037*sin(beat))*settle];
+ const settle=smooth(.42,1,turn),arc=turn*PI*.5;
+ const pos=[(1.229-.172*settle+.102*sin(PI*turn)-.002*scan)*sin(arc),
+  1.964+.154*brace-.704*settle+(.124*pause-.081*stroke+.055*scan)*settle,
+  .615+.094*brace+.282*brace*(1-turn)-1.222*(1-cos(arc))-(.168*scan+.037*sin(beat))*settle];
  const H=mat(tr(...pos),ry(-.391+3.978*turn+.096*scan*settle),
   rx(.026+settle*(.568+.122*stroke-.18*pause)),rz(.095+.32*turn),scale(.919));
  // Reach as the chin dips, draw the tongue back along the hairs.
@@ -3093,9 +3098,11 @@ function cleanBackFit(b,p){
  const face=carryFace(out,H,.86*lick);
  face.tongue=mat(H,tr(0,-.272-.117*lick,.314+.226*lick),rx(.27*lick),
   scale(1-.21*lick,1-.39*lick,1+.35*lick),tr(0,.272,-.314));
- const root=add(chest,[.135*brace,.121*brace-.045,.018]),end=pt(H,[0,.108,-.177]);
+ // Carry a compact collar between the withers and the occiput.
+ const root=add(chest,[.177*reach,.128,.028]),end=pt(H,[0,.108,-.177]);
  const axis=sub(end,root),side=norm(cross(axis,[0,0,1]));
- const arch=mat(basis(side,axis,norm(cross(side,axis)),root),tr(0,.48,0),scale(1.072,1.12,1.028));
+ const length=clamp(len(axis)*1.19,.78,1.035);
+ const arch=basis(mul(side,1.24),mul(norm(axis),length),mul(norm(cross(side,axis)),1.193),lerp(root,end,.48));
  face.ruff=jointBlend(out.ruff,arch,brace);
  face.squint=.035*stroke*turn;
  for(const s of [-1,1]){
@@ -3464,11 +3471,11 @@ function flopFit(b,p){
  const over=bell((t-1.126)/.172),curl=smooth(1.096,1.728,t);
  const breath=.009*sin(p.time*3.58),rise=bell((t-.81)/.144);
  const P=mat(tr(.104*hips,.744+.113*rise-.082*hips,-.545-.17*hips+.121*curl),ry(.34*curl),rz(-1.392*hips-.519*over));
- const C=mat(tr(.081*roll,.633-.113*roll+breath,.398+.123*rise),ry(-.32*curl),rz(-1.423*roll-.534*over));
+ const C=mat(tr(.081*roll-.076*curl,.633-.113*roll+breath,.398+.123*rise+.128*curl),ry(-.32*curl),rz(-1.423*roll-.534*over));
  // After the hip lands, let the occiput sink back into the ruff
  // and draw the chin in beside the tucked forefeet.
- const H=mat(tr(-.54*curl,.645-.191*lead+.045*over-.010*curl,1.147+.115*rise-.107*curl),
-  ry(-2.36*curl),rx(.419*(1-lead)-.084*over+.07*curl),rz(-.16-1.266*lead-.447*over-.036*curl));
+ const H=mat(tr(-.474*curl,.645-.191*lead+.045*over-.034*curl,1.147+.115*rise-.204*curl),
+  ry(-2.29*curl),rx(.419*(1-lead)-.084*over+.07*curl),rz(-.16-1.266*lead-.447*over-.036*curl));
  const out=carryFace(b,H);
  out.close=.28+.54*over+.525*curl;
  // Rock the mandible a few degrees toward the throat. The muzzle
@@ -3483,7 +3490,7 @@ function flopFit(b,p){
  // turn the golden nape onto the exposed cheek in IMG_5854.
  const base=pt(C,[0,-.17,.024]),axis=sub(pt(H,[0,.069,-.129]),base);
  const front=norm(cross(lerp(C,H,.5),axis));
- out.ruff=mat(basis(norm(cross(axis,front)),axis,front,base),tr(0,.461-.205*curl,0),scale(.97-.116*curl,1.151-.442*curl,1-.337*curl));
+ out.ruff=mat(tr(.102*curl,-.042*curl,-.188*curl),basis(norm(cross(axis,front)),axis,front,base),tr(0,.461-.27*curl,0),scale(.97-.116*curl,1.151-.442*curl,1-.433*curl));
  out.tail=mat(P,tr(0,-.272,-.796),rx(.35));
  for(const s of [-1,1]){
   const lower=s===1;
@@ -3497,16 +3504,18 @@ function flopFit(b,p){
   // The exposed ear follows it back along the shoulder, its inner
   // channel facing out. Let the free tip settle over the lower blade.
   // Fan away from the crown in skull space before settling flat.
-  const sweep=mix(-s*(.173-.082*lead),lower?-.545:-.596,curl);
+  const sweep=mix(-s*(.173-.082*lead),lower?-.545:-.52,curl);
   const pitch=mix(-1.11-.24*lead,lower?-.493:-.498,curl);
   const swivel=s*mix(.81,lower?1.47:1.628,curl);
-  const pivot=pt(H,[.143*s+(lower?.072:.061)*curl,.277-.104*curl,-.115-(lower?.083:.133)*curl]);
-  // Allow the skull to turn beneath the stacked blades as they settle.
-  const slideBack=tr(.156*curl,-(lower?.022:.049)*curl,.038*curl);
-  const ear=mat(slideBack,tr(...pivot),ry(1.309*curl),tr(...mul(pt(H),-1)),
-   H,rx(pitch),rz(sweep),ry(swivel));
+  const pivot=pt(H,[.143*s,.277,-.115]);
+  const seat=lerp(pivot,[-.59+(lower?-.062:0),lower?.281:.554,lower?1.34:1.361],curl);
+  // Keep the blades clear during the roll before nesting the rims.
+  const land=smooth(.77,1,curl);
+  seat[0]+=curl*(1-land)*(.158+.021*s);
+  seat[2]-=curl*(1-land)*(.129-.013*s);
+  const ear=mat(tr(...seat),ry(1.305*curl),tr(...mul(pt(H),-1)),H,rx(pitch),rz(sweep),ry(swivel));
   out['ear'+s]=ear;
-  out['tip'+s]=mat(ear,tr(0,.48,0),rx(-.206*over-(lower?.235:.125)*curl),tr(0,-.48,0));
+  out['tip'+s]=mat(ear,tr(0,.48,0),rx(-.206*over-(lower?.235:.23)*curl),tr(0,-.48,0));
   const thigh=mat(P,tr(.354*s,-.114,.016),rx(-.16+.596*hips-.44*curl),scale(.934,.967,1));
   out['thigh'+s]=thigh;
   // Keep the hocks on the ventral side of the rolling pelvis. A
@@ -3522,9 +3531,9 @@ function flopFit(b,p){
   foot[13]=max(foot[13],.088+.037*hips+.525*max(0,-foot[9]));
   out['hind'+s]=foot;
   out['shin'+s]=span(pt(foot),pt(thigh,[0,-.32,.086-.285*hips]));
-  const wrist=pt(C,[.238*s,-.656-.115*fold,.277+.123*roll+.05*s*roll-(.183-.087*s)*curl]);
+  const wrist=pt(C,[.238*s,-.656-.115*fold,.277+.123*roll+.05*s*roll-(.279-.087*s)*curl]);
   wrist[1]=mix(max(.086,wrist[1]),(lower?.119:.382-.056*curl)+.144*over,smooth(.62,1,roll));
-  wrist[0]-=.094*roll+.079*fold+.072*s*curl;
+  wrist[0]-=.094*roll+.079*fold-.046*s*curl;
   const elbow=pt(C,[s*.269,-.366,.021]);
   elbow[1]=max(.167,elbow[1]);
   foreleg(out,s,pt(C,[s*.276,-.021,.029]),elbow,mat(tr(...wrist),ry(-1.108*roll-(.289-.187*s)*curl),rx(.127*roll)));
@@ -4251,7 +4260,7 @@ function framing(p,aspect,az,el,zoom,compact=0,offset=.072){
  // Follow the two reference cameras without overriding a manual orbit.
  // Turn slightly toward the reaching forefoot in the live stretch.
  // The side-on camera for the photo comparison stays fixed.
- az+=.265*stand*pet+2.436*(p.back||0)*interval(p.backPhase||0,0,1.4,6.95,8.29);
+ az+=.265*stand*pet+2.436*(p.back||0)*interval(p.backPhase||0,0,.84,7.55,8.29);
  el+=.234*stand*pet;
  az+=-.133*crouch+(STANDING_VIEW.az+1.115)*stand+.224*stretch+(LOAF_VIEW.az+1.115)*loaf+(SUPERMAN_VIEW.az+1.115)*superman+.173*yawn+.167*groom-.14*dig-.284*p.clean-.238*flop-.925*lie+.754*sit+(1.115+OVERHEAD_VIEW.az)*above;
  el=clamp(el+(STANDING_VIEW.el-.19)*stand+.085*stretch+(OVERHEAD_VIEW.el-.19)*above+.109*rest+.14*sit+(LOAF_VIEW.el-.19)*loaf+(SUPERMAN_VIEW.el-.19)*superman+.642*flop+.28*lie-.098*groom+.038*p.clean+.214*yawn-.068*dig,.018,1.557);
