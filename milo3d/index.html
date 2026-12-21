@@ -2691,9 +2691,12 @@ function foldOverShoulder(out,s,shaft,blade,settle){
 }
 function supermanFit(b,p){
  const pet=p.pet||0;
- const out=restingHead(b,[-.024*(1-pet),.319-.101*pet,.273*pet-.149],-.074+.134*pet,.452-.363*pet,-.414+.427*pet);
- // IMG_3349. Ease his closed jaw down between the forepaws.
- const down=pet*(.429-out.head[13]);
+ // The muzzle reaches first. As the neck extends, the shoulders
+ // settle back over the elbows and the bunched bib draws out.
+ const reach=.273*pet+.156*smooth(0,.92,pet);
+ const out=restingHead(b,[-.024*(1-pet),.319-.101*pet,reach-.149],-.074+.134*pet,.452-.363*pet,-.414+.427*pet);
+ // IMG_3349. Ease his closed jaw down onto the planted forepaws.
+ const down=pet*(.577-out.head[13]);
  for(const k in out)if(/^(head|tongue|jaw|gape|snout|eye|nose|whisker|ear|tip)/.test(k))out[k][13]+=down;
  // Lay the shafts back as the chin settles. The tips relax to the
  // height of the roots, just outside the shoulder fur.
@@ -2706,20 +2709,28 @@ function supermanFit(b,p){
   if(settle)foldOverShoulder(out,s,out['ear'+s],out['tip'+s],settle);
  }
  out.pelvis=mat(tr(0,.468,-.789),rx(.056),scale(.931,.769,1.112),tr(0,-.796,.625));
- out.chest=mat(tr(-.031,.497,.969),rx(.009),scale(1.373,1.037,1.205),tr(0,-.953,-.444));
- // Fill the space between the tucked wrists and the underside of
- // the jaw. The breast stays broad as the cheek slides over it.
+ const release=smooth(0,.429,reach);
+ const sink=smooth(0,.995,pet);
+ out.chest=mat(tr(-.031*(1-release),.497-.105*sink,.969-.367*release),
+  rx(.009+.129*sink),scale(1.373-.306*release,1.037-.214*sink,1.205-.155*release),
+  tr(0,-.953,-.444));
+ // Keep the collar behind the moving jaw. Its forward end follows
+ // the head, while the rear remains supported by the breast.
  const throat=mat(tr(-.025,.395,1.144),rx(.165),scale(1.407,.689,.978));
- const low=mat(tr(0,.355,1.151),rx(1.16),scale(1.05,.922,1.026));
- out.ruff=jointBlend(throat,low,smooth(.05,.97,pet));
+ const hinge=pt(out.head,[0,-.042,-.24]);
+ const base=[0,.403,.564];
+ const low=mat(span(base,hinge,.968,.832),tr(0,.514,0),scale(1,1.17,1));
+ out.ruff=jointBlend(throat,low,release);
  out.tail=mat(tr(.012,.374,-1.692),rx(.238),scale(.936,.827,.903));
  for(const s of [-1,1]){
   const thigh=[s*.325,.468,-1.077],heel=[s*.404,.309+s*.021,-1.556+s*.021];
   out['thigh'+s]=mat(tr(...thigh),ry(-s*.114),rx(1.143),scale(.914,1.012,.807));
   out['shin'+s]=span(heel,add(thigh,[s*.054,-.104,.122]),1.01,.975);
   out['hind'+s]=mat(tr(...heel),ry(s*(2.367-s*.097)),rx(.481+s*.047),rz(s*.404));
-  const shoulder=[s*.39,.648,1.098],elbow=[s*.342,.195,.925],foot=[s*.157-.066,.098,1.529+.04*pet+s*.029];
-  out['arm'+s]=span(elbow,shoulder,1.053);
+  const shoulder=[s*(.39-.111*release),.648-.212*sink,1.098-.388*release];
+  const elbow=[s*(.342-.049*release),.195-.036*sink,.925-.056*release];
+  const foot=[s*.157-.066,.098,1.529+s*.029];
+  out['arm'+s]=span(elbow,shoulder,1.053-.166*release);
   out['fore'+s]=span(foot,elbow,1.111);
   out['paw'+s]=mat(tr(...foot),ry(-s*.182),rx(.079),scale(1.084,1.098,1.016));
  }
