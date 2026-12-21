@@ -457,8 +457,11 @@ compare(0);
 *{box-sizing:border-box}
 body{margin:0;background:#f6f3ec;color:#302e27;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 main{width:min(94%,1380px);margin:10px auto max(36px,env(safe-area-inset-bottom))}
-header{border-bottom:1px solid #d5d2c7;padding-bottom:15px;margin-bottom:20px}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 20px;border-bottom:1px solid #d5d2c7;padding-bottom:15px;margin-bottom:20px}
 p{margin:0;color:#665f54;font-size:14px}
+#count{color:#393e32;font-weight:550}
+label{display:inline-flex;align-items:center;gap:8px;font-size:14px;min-height:36px;cursor:pointer;color:#44533e}
+input{margin:0;width:16px;height:16px;accent-color:#44533e;cursor:pointer}
 #versions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:25px clamp(12px,1.4vw,22px)}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #56725c;outline-offset:4px}
@@ -505,7 +508,10 @@ h2{margin:0;font:550 15px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-s
 &lt;/head&gt;
 &lt;body&gt;
 &lt;main&gt;
- &lt;header&gt;&lt;p&gt;&lt;span id="count"&gt;&lt;/span&gt; versions, oldest first. Choose a version to rotate it.&lt;/p&gt;&lt;/header&gt;
+ &lt;header&gt;
+  &lt;p&gt;&lt;span id="count"&gt;&lt;/span&gt; · Select a model to rotate it.&lt;/p&gt;
+  &lt;label&gt;&lt;input type="checkbox" id="all" autocomplete="off" aria-controls="versions"&gt;Show all versions&lt;/label&gt;
+ &lt;/header&gt;
  &lt;div id="versions"&gt;&lt;/div&gt;
 &lt;/main&gt;
 &lt;dialog id="detail" aria-labelledby="title" aria-describedby="meta hint"&gt;
@@ -605,17 +611,32 @@ const byId=id=&gt;document.getElementById(id);
 const grid=byId('versions'),detail=byId('detail');
 const dateFormat=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
 const label=i=&gt;String(i+1).padStart(2,'0');
-byId('count').textContent=versions.length;
+// Adjacent releases reuse a portrait when their resting models match.
+const all=byId('all');
+const releases=versions.map((v,i)=&gt;({first:i,last:i}));
+const groups=[];
+for(const release of releases){
+ const previous=groups.at(-1);
+ if(previous&amp;&amp;versions[previous.last].image===versions[release.first].image){
+  previous.last=release.last;
+ }else groups.push({...release});
+}
+const range=({first,last})=&gt;first===last?label(first):label(first)+'–'+label(last);
+const nameOf=entry=&gt;(entry.first===entry.last?'Version ':'Versions ')+range(entry);
+let entries;
+byId('count').textContent=groups.length+' distinct looks across '+versions.length+' versions';
 const orbit=byId('orbit'),hint=byId('hint'),reset=byId('reset');
 let index=0,request=0,viewer,drag=null;
 async function show(i){
  const token=++request;
  stopDrag();
- index=(i+versions.length)%versions.length;
- const v=versions[index];
+ index=(i+entries.length)%entries.length;
+ const entry=entries[index];
+ // Use the title of the visual change and the newest renderer in the range.
+ const v=versions[entry.last];
  byId('portrait').src=images[v.image];
- byId('title').textContent=v.title;
- byId('meta').textContent=[label(index)+' / '+versions.length,dateFormat.format(new Date(v.date)),v.id].join(' · ');
+ byId('title').textContent=versions[entry.first].title;
+ byId('meta').textContent=[nameOf(entry),dateFormat.format(new Date(v.date)),v.id].join(' · ');
  if(!detail.open)detail.showModal();
  reset.hidden=false;
  hint.textContent='Preparing 3D view…';
@@ -633,20 +654,24 @@ async function show(i){
   hint.textContent='Still image · 3D view unavailable';
  }
 }
-versions.forEach((v,i)=&gt;{
- const button=document.createElement('button');
- const photo=document.createElement('img');
- photo.src=images[v.image];photo.alt='';
- const number=document.createElement('span');
- number.className='number';number.textContent=label(i);
- if(v.id==='current'){
-  button.setAttribute('aria-current','true');
- }
- button.setAttribute('aria-label','Version '+(i+1)+', '+v.title);
- button.append(photo,number,v.title);
- button.onclick=()=&gt;show(i);
- grid.append(button);
-});
+function renderGrid(){
+ entries=all.checked?releases:groups;
+ grid.replaceChildren(...entries.map((entry,i)=&gt;{
+  const {image,title}=versions[entry.first];
+  const button=document.createElement('button');
+  const photo=document.createElement('img');
+  photo.src=images[image];photo.alt='';
+  const number=document.createElement('span');
+  number.className='number';number.textContent=range(entry);
+  if(versions[entry.last].id==='current')button.setAttribute('aria-current','true');
+  button.setAttribute('aria-label',nameOf(entry)+', '+title);
+  button.append(photo,number,title);
+  button.onclick=()=&gt;show(i);
+  return button;
+ }));
+}
+all.onchange=renderGrid;
+renderGrid();
 byId('prev').onclick=()=&gt;show(index-1);
 byId('next').onclick=()=&gt;show(index+1);
 byId('close').onclick=()=&gt;detail.close();
