@@ -3543,7 +3543,11 @@ function flopFit(b,p){
  const lateral=norm(lerp(norm(C),norm(H),.5));
  const front=norm(cross(lateral,axis));
  const spine=norm(cross(front,lateral));
- out.ruff=mat(tr(.055*curl,-.061*curl,.302*curl),basis(lateral,mul(spine,len(axis)),front,base),tr(0,.461-.27*curl,0),scale(.97+.142*curl,1.151-.297*curl,1+.19*curl));
+ // Keep the broad end of the collar inside the shoulder as the head
+ // turns. Only the taper reaches the cheek, below the stacked ears.
+ out.ruff=mat(tr(.019*curl,-.071*curl,.188*curl),
+  basis(lateral,mul(spine,len(axis)),front,base),tr(0,.461-.167*curl,0),
+  scale(.97+.081*curl,1.151-.154*curl,1+.071*curl));
  out.tail=mat(P,tr(0,-.272+.118*curl,-.796-.132*curl),rx(.35-.659*curl),rz(1.008*curl));
  for(const s of [-1,1]){
   const lower=s===1;
