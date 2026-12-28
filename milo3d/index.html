@@ -3507,12 +3507,12 @@ function flopFit(b,p){
  const lead=smooth(.61,.92,t),roll=smooth(.682,1.031,t),hips=smooth(.788,1.149,t);
  const over=bell((t-1.126)/.172),curl=smooth(1.096,1.728,t);
  const breath=.009*sin(p.time*3.58),rise=bell((t-.81)/.144);
- const P=mat(tr(.104*hips-.119*curl,.744+.113*rise-.082*hips,-.545-.17*hips+.075*curl),ry(-.154*curl),rz(-1.392*hips-.519*over-.191*curl));
+ const P=mat(tr(.104*hips-.119*curl,.744+.113*rise-.082*hips,-.5657-.17*hips+.075*curl),ry(-.154*curl),rz(-1.392*hips-.519*over-.191*curl));
  const C=mat(tr(.081*roll-.317*curl,.633-.113*roll+breath,.398+.123*rise+.204*curl),ry(-.395*curl),rz(-1.423*roll-.534*over-.232*curl));
  // After the hip lands, let the occiput sink back into the ruff
  // and draw the chin in beside the tucked forefeet.
- const H=mat(tr(-.799*curl,.645-.191*lead+.045*over-.034*curl,1.147+.115*rise-.069*curl),
-  ry(-2.506*curl),rx(.419*(1-lead)-.084*over+.07*curl),rz(-.16-1.266*lead-.447*over-.036*curl));
+ const H=mat(tr(-.865*curl,.645-.191*lead+.045*over-.061*curl,1.147+.115*rise-.069*curl),
+  ry(-2.417*curl),rx(.419*(1-lead)-.084*over+.07*curl),rz(-.16-1.266*lead-.447*over-.036*curl));
  const out=carryFace(b,H);
  out.close=.28+.54*over+.525*curl;
  // Rock the mandible a few degrees toward the throat. The muzzle
@@ -3529,7 +3529,7 @@ function flopFit(b,p){
  const lateral=norm(lerp(norm(C),norm(H),.5));
  const front=norm(cross(lateral,axis));
  const spine=norm(cross(front,lateral));
- out.ruff=mat(tr(-.023*curl,-.042*curl,.116*curl),basis(lateral,mul(spine,len(axis)),front,base),tr(0,.461-.27*curl,0),scale(.97+.142*curl,1.151-.297*curl,1-.208*curl));
+ out.ruff=mat(tr(.055*curl,-.117*curl,.213*curl),basis(lateral,mul(spine,len(axis)),front,base),tr(0,.461-.27*curl,0),scale(.97+.142*curl,1.151-.297*curl,1+.095*curl));
  out.tail=mat(P,tr(0,-.272+.118*curl,-.796-.132*curl),rx(.35-.659*curl),rz(1.008*curl));
  for(const s of [-1,1]){
   const lower=s===1;
@@ -3539,22 +3539,22 @@ function flopFit(b,p){
   out['whisker'+s]=mat(H,tr(.201*s+slide,-.15-.008*chew,.43-.004*chew),
    ry((lower?-1.25*smooth(.31,.761,t):0)+s*.046*chew),
    rz((lower?.57*lead:0)+s*.019*chew),tr(-.201*s,.15,-.43));
-  // IMG_5854. Roll the underside of the lower ear onto the floor.
-  // The exposed ear follows it back along the shoulder, its inner
-  // channel facing out. Let the free tip settle over the lower blade.
-  // Fan away from the crown in skull space before settling flat.
-  const sweep=mix(-s*(.173-.082*lead),lower?-.545:-.56,curl);
-  const pitch=mix(-1.11-.24*lead,lower?-.493:-.498,curl);
-  const swivel=s*mix(.81,lower?1.47:1.628,curl);
+  // IMG_1355 shows two separate cups in a more open side rest.
+  // In IMG_6615 and IMG_5854 the upper stem rides over the temple.
+  // Give it more height at the base and a steeper descent, bringing
+  // only the tips together. The ear roots stay fixed to the skull.
+  const sweep=mix(-s*(.173-.082*lead),lower?-.5657:-.772,curl);
+  const pitch=mix(-1.11-.24*lead,lower?-.4598:-.4882,curl);
+  const swivel=s*mix(.81,lower?1.4141:1.146,curl);
   const pivot=pt(H,[.143*s,.277,-.115]);
-  const seat=lerp(pivot,[lower?-.895:-.858,lower?.271:.50,lower?1.402:1.422],curl);
+  const seat=lerp(pivot,[lower?-.822:-.736,lower?.284:.681,lower?1.317:1.37],curl);
   // Keep the blades clear during the roll before nesting the rims.
   const land=smooth(.77,1,curl);
   seat[0]+=curl*(1-land)*(.158+.021*s);
   seat[2]-=curl*(1-land)*(.129-.013*s);
-  const ear=mat(tr(...seat),ry(1.483*curl),tr(...mul(pt(H),-1)),H,rx(pitch),rz(sweep),ry(swivel));
+  const ear=mat(tr(...seat),ry((lower?1.2796:1.2314)*curl),tr(...mul(pt(H),-1)),H,rx(pitch),rz(sweep),ry(swivel));
   out['ear'+s]=ear;
-  out['tip'+s]=mat(ear,tr(0,.48,0),rx(-.206*over-(lower?.235:.034)*curl),rz(s*.135*curl),tr(0,-.48,0));
+  out['tip'+s]=mat(ear,tr(0,.48,0),rx(-.206*over-(lower?.2389:.0147)*curl),rz(s*(lower?.104:.0919)*curl),tr(0,-.48,0));
   const thigh=mat(P,tr(.354*s*(1-.305*curl),-.114+.101*curl,.016-.147*curl),rx(-.16+.596*hips-.759*curl),scale(.934-.201*curl,.967+.047*curl,1-.139*curl));
   out['thigh'+s]=thigh;
   // Keep the hocks on the ventral side of the rolling pelvis. A
@@ -4316,8 +4316,8 @@ function framing(p,aspect,az,el,zoom,compact=0,offset=.072){
  // As the ears settle, look over the upper rim so the folded channel
  // stays visible beyond the cheek. Retain the initial low view of the roll.
  const folded=earFold(p);
- az+=1.343*folded;
- el=clamp(el+.705*folded,.018,1.557);
+ az+=1.568*folded;
+ el=clamp(el+.635*folded,.018,1.557);
  width+=.22*abs(sin(az))*flop-1.01*folded;
  height+=.807*folded; focus-=.294*folded;
  // Keep the entire track in view, centered on its midpoint. On
