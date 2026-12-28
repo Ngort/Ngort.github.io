@@ -152,7 +152,7 @@ body.sheet{background:#f6f3ec}
 </style>
 </head>
 <body>
-<canvas id="stage" tabindex="0" aria-label="Milo in 3D. Hover to pet him. Drag him to sit up or beg. Drag the background to orbit. Scroll or pinch to zoom."></canvas>
+<canvas id="stage" tabindex="0" aria-label="Milo in 3D. Hover or stroke with one finger to pet him. Drag with a mouse to sit up or beg. Drag the background to orbit. Scroll or pinch to zoom."></canvas>
 <div id="tabs" role="tablist" aria-label="View">
  <button id="milo-tab" role="tab" aria-selected="true" aria-controls="stage">Milo</button>
  <button id="compare-tab" role="tab" aria-selected="false" tabindex="-1" aria-controls="comparison">Comparison</button>
@@ -782,9 +782,9 @@ detail.onkeydown=e=&gt;{
 <footer>
  <div class="hints">
   <span class="mouse"><svg viewBox="0 0 24 24"><path d="M4 3l6 17 3-7 7-3Z"/></svg>Hover to pet</span>
-  <span class="touch">Touch to pet</span>
-  <span><svg viewBox="0 0 24 24"><path d="M12 21V3M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>Drag Milo to beg</span>
-  <span><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5"/><path d="M9 14l4 3-4 3"/></svg>Drag to orbit</span>
+  <span class="touch">Stroke to pet</span>
+  <span class="mouse"><svg viewBox="0 0 24 24"><path d="M12 21V3M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>Drag Milo to beg</span>
+  <span><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5"/><path d="M9 14l4 3-4 3"/></svg>Drag background to orbit</span>
   <span class="mouse"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>Scroll to zoom</span>
   <span class="touch">Pinch to zoom</span>
  </div>
@@ -4459,7 +4459,7 @@ stage.onpointerdown=e=>{
  if(e.button!==0&&e.button!==2)return;
  active.set(e.pointerId,e);stage.setPointerCapture(e.pointerId);
  if(active.size>=2){pinch=[separation(),goal.zoom];pointer=null;mind.interact(false);return}
- pointer={x:e.clientX,y:e.clientY,az:goal.az,el:goal.el,milo:e.button===0&&!e.shiftKey&&hit(e),pan:e.button===2||e.shiftKey,ox:goal.panX,oy:goal.panY};
+ pointer={touch:e.pointerType==='touch',x:e.clientX,y:e.clientY,az:goal.az,el:goal.el,milo:e.button===0&&!e.shiftKey&&hit(e),pan:e.button===2||e.shiftKey,ox:goal.panX,oy:goal.panY};
  if(pointer.milo)freeze(false);
  mind.interact(pointer.milo);stage.style.cursor='grabbing';
 };
@@ -4480,6 +4480,11 @@ stage.onpointermove=e=>{
   goal.panX=clamp(pointer.ox-dx*frame.span/innerHeight,-1.55,1.55);
   goal.panY=clamp(pointer.oy+dy*frame.span/innerHeight,-1.36,1.36);
  }else if(pointer.milo){
+  // Capture the whole stroke, including reversals and excursions past the fur.
+  if(pointer.touch){
+   mind.interact(true,0,(e.clientX/innerWidth-.5)*.49);
+   return;
+  }
   const dist=hypot(dx,dy);
   mind.interact(true,dist>3?.582+.418*smooth(5,min(innerHeight*.175,109),max(abs(dx)*.88,abs(dy))):0,clamp(dx/157,-1,1));
  }else{
@@ -4487,10 +4492,11 @@ stage.onpointermove=e=>{
  }
 };
 function release(e){
- active.delete(e.pointerId);if(active.size<2)pinch=null;
+ if(!active.delete(e.pointerId))return;
+ if(active.size<2)pinch=null;
  pointer=null;stage.style.cursor='grab';mind.interact(false);
 }
-stage.onpointerup=stage.onpointercancel=release;
+stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=release;
 stage.onpointerleave=()=>{stroke=null;if(!pointer)mind.interact(false)};
 stage.oncontextmenu=e=>e.preventDefault();
 window.addEventListener('blur',()=>{pointer=null;active.clear();pinch=null;mind.interact(false)});
